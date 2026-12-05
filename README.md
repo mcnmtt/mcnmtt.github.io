@@ -12,7 +12,7 @@ Sito statico per **https://mcnmtt.github.io/**, ispirato al layout essenziale de
 - `style.css`: impaginazione, foto e adattamento agli schermi piccoli.
 - `assets/Mattia_Maucioni.jpg`: foto originale fornita da Mattia.
 
-I contenuti iniziali sono ricavati dal [profilo GitHub pubblico](https://github.com/mcnmtt) e dai suoi repository. La pagina mantiene la lingua inglese del riferimento.
+I contenuti iniziali sono ricavati dal [profilo GitHub pubblico](https://github.com/mcnmtt) e dai suoi repository. Titolo di studio e voto sono aggiornati su indicazione diretta di Mattia: laurea magistrale con 110/110 e lode e menzione speciale per la carriera. La pagina mantiene la lingua inglese del riferimento.
 
 ## Anteprima locale
 
