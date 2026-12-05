@@ -60,6 +60,24 @@ a:focus-visible {
   font-size: 1.5rem;
 }
 
+.research-page h1,
+.research-page h2 {
+  margin-block: 1em;
+  font-size: 1.17rem;
+}
+
+.research-affiliation {
+  margin-top: 2rem;
+}
+
+.research-page .publications {
+  margin-top: 3rem;
+}
+
+.research-page .publications li {
+  margin-bottom: 1em;
+}
+
 /* Preserve the desktop layout while making the portrait readable on phones. */
 @media (max-width: 600px) {
   body {
