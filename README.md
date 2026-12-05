@@ -4,13 +4,20 @@ Sito statico per **https://mcnmtt.github.io/**, ispirato al layout essenziale de
 
 ## Modificare i contenuti
 
-- `index.html`: presentazione, contatti, attività recenti e sezioni della homepage.
+- `index.html`: presentazione, contatti e sezioni della homepage.
 - `research.html`: pubblicazioni e interessi di ricerca.
-- `projects.html`: progetti selezionati.
-- `bio.html`: biografia.
 - `cv.html`: curriculum in formato web.
 - `style.css`: impaginazione, foto e adattamento agli schermi piccoli.
 - `assets/Mattia_Maucioni.jpg`: foto originale fornita da Mattia.
+- `materials/`: presentazioni PowerPoint e PDF del corso.
+
+## Aggiungere materiali da scaricare
+
+1. Inserire i `.pptx` o `.pdf` nella cartella `materials/`.
+2. Fare commit e push sul branch `main`, oppure caricarli direttamente dal sito GitHub.
+3. Attendere il completamento del workflow **Deploy website** nella scheda Actions.
+
+La pagina del corso nella sezione **Materials** elenca automaticamente le presentazioni, con nome, formato, dimensione e link per il download. I nomi con numeri iniziali vengono ordinati in modo naturale: `01`, `02`, `10`. Sono supportate anche sottocartelle ed estensioni maiuscole. Non occorre aggiornare manualmente l'HTML quando si aggiunge o si rimuove un file.
 
 Formazione, esperienze, contatti, premi, certificazioni e brevetto sono aggiornati in base al PDF del profilo LinkedIn fornito da Mattia il 5 dicembre 2026. Il titolo di studio è una laurea magistrale con 110/110 e lode e menzione speciale per la carriera. Pubblicazioni, competenze tecniche e progetti includono anche le informazioni del [profilo GitHub pubblico](https://github.com/mcnmtt) e dei suoi repository. La pagina mantiene la lingua inglese del riferimento.
 
@@ -21,11 +28,20 @@ Il PDF originale e le anteprime di verifica non sono inclusi nel sito pubblicato
 Dalla cartella del progetto:
 
 ```powershell
-python -m http.server 8000 --bind 127.0.0.1
+python scripts/build_site.py
+python -m http.server 8000 --bind 127.0.0.1 --directory _site
 ```
 
-Aprire `http://127.0.0.1:8000`. Non servono dipendenze o compilazione.
+Aprire `http://127.0.0.1:8000`. Basta Python 3, senza pacchetti aggiuntivi. Dopo aver modificato i materiali, rieseguire lo script di build.
 
 ## GitHub Pages
 
-Il repository pubblico è `mcnmtt/mcnmtt.github.io`. GitHub Pages pubblica dalla radice del branch `main`; `.nojekyll` mantiene la pubblicazione statica. Per aggiornare il sito basta inviare le modifiche a `main`.
+Il repository pubblico è `mcnmtt/mcnmtt.github.io`. GitHub Pages usa il workflow `.github/workflows/pages.yml`: a ogni push su `main`, verifica la generazione dei materiali, prepara il sito statico in `_site/` e lo pubblica. Il generatore copia soltanto le pagine, i fogli di stile e gli asset pubblici, escludendo sorgenti, test e documentazione.
+
+Per verificare il generatore in locale:
+
+```powershell
+python -m unittest discover -s tests
+```
+
+Se dopo un push il browser mostra la versione precedente, controllare che **Deploy website** sia terminato con successo e ricaricare con `Ctrl+F5`. GitHub Pages può mantenere una copia in cache per alcuni minuti.
