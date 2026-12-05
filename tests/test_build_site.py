@@ -4,7 +4,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from urllib.parse import unquote
 
-from scripts.build_site import build_site, MATERIALS_PATH, LIST_END, LIST_START
+from scripts.build_site import build_site, MATERIALS_PATH, LIST_END, LIST_START, HOME_START, HOME_END
 
 
 class DownloadLinks(HTMLParser):
@@ -23,17 +23,21 @@ class BuildSiteTests(unittest.TestCase):
         self.temporary = TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
-        self.course = self.root / MATERIALS_PATH
+        self.materials = self.root / MATERIALS_PATH
+        self.materials.mkdir()
+        self.course = self.materials / "formazione-docenti"
         self.course.mkdir(parents=True)
-        (self.root / "index.html").write_text("<h1>Homepage</h1>", encoding="utf-8")
+        (self.root / "index.html").write_text(
+            f"<h1>Homepage</h1>{HOME_START}Old categories{HOME_END}", encoding="utf-8")
         (self.root / "style.css").write_text("body { color: black; }", encoding="utf-8")
-        (self.course / "index.html").write_text(
+        (self.materials / "index.html").write_text(
             f"<!doctype html><html><body>{LIST_START}Old list{LIST_END}</body></html>",
             encoding="utf-8",
         )
 
     def test_empty_course_has_clear_message_and_excludes_source_files(self):
         (self.root / "README.md").write_text("Documentation", encoding="utf-8")
+        (self.materials / "README.md").write_text("Materials documentation", encoding="utf-8")
         (self.course / "README.md").write_text("Upload instructions", encoding="utf-8")
         output = build_site(self.root)
         page = (output / MATERIALS_PATH / "index.html").read_text(encoding="utf-8")
@@ -53,7 +57,7 @@ class BuildSiteTests(unittest.TestCase):
         (self.course / ".draft.pptx").write_text("Hidden draft", encoding="utf-8")
         (self.course / "README.md").write_text("Upload instructions", encoding="utf-8")
         output = build_site(self.root)
-        page = (output / MATERIALS_PATH / "index.html").read_text(encoding="utf-8")
+        page = (output / MATERIALS_PATH / "formazione-docenti/index.html").read_text(encoding="utf-8")
         parser = DownloadLinks()
         parser.feed(page)
         self.assertEqual([unquote(href) for href in parser.downloads], [names[3], names[1], names[4], names[0], names[2]])
@@ -66,16 +70,18 @@ class BuildSiteTests(unittest.TestCase):
         self.assertNotIn("README.md", page)
         for href in parser.downloads:
             relative = unquote(href)
-            self.assertEqual((output / MATERIALS_PATH / relative).read_bytes(), (self.course / relative).read_bytes())
+            self.assertEqual((output / MATERIALS_PATH / "formazione-docenti" / relative).read_bytes(), (self.course / relative).read_bytes())
 
     def test_rebuild_removes_deleted_presentations(self):
         presentation = self.course / "01 - Introduction.pptx"
         presentation.write_bytes(b"Download content")
         output = build_site(self.root)
-        self.assertTrue((output / MATERIALS_PATH / presentation.name).exists())
+        self.assertTrue((output / MATERIALS_PATH / "formazione-docenti" / presentation.name).exists())
         presentation.unlink()
         output = build_site(self.root)
-        self.assertFalse((output / MATERIALS_PATH / presentation.name).exists())
+        self.assertFalse((output / MATERIALS_PATH / "formazione-docenti" / presentation.name).exists())
+        self.assertFalse((output / MATERIALS_PATH / "formazione-docenti/index.html").exists())
+        self.assertNotIn("Formazione Docenti", (output / "index.html").read_text(encoding="utf-8"))
         self.assertIn("No materials are available yet.",
                       (output / MATERIALS_PATH / "index.html").read_text(encoding="utf-8"))
 
@@ -88,7 +94,7 @@ class BuildSiteTests(unittest.TestCase):
         empty.mkdir()
         (empty / "README.md").write_text("Instructions", encoding="utf-8")
         output = build_site(self.root)
-        page = (output / MATERIALS_PATH / "index.html").read_text(encoding="utf-8")
+        page = (output / MATERIALS_PATH / "formazione-docenti/index.html").read_text(encoding="utf-8")
         self.assertIn(">Corso &amp; Ricerca</h2>", page)
         self.assertIn(">Secondo corso</h2>", page)
         self.assertNotIn("Corso vuoto", page)
@@ -102,15 +108,39 @@ class BuildSiteTests(unittest.TestCase):
         original.mkdir()
         (original / "Slides.pdf").write_bytes(b"Course resource")
         build_site(self.root)
-        original.rename(self.course / "New course")
+        destination = self.course / "New course"
+        self.assertTrue(original.resolve().is_relative_to(self.root.resolve()))
+        self.assertTrue(destination.resolve().is_relative_to(self.root.resolve()))
+        original.rename(destination)
         output = build_site(self.root)
-        page = (output / MATERIALS_PATH / "index.html").read_text(encoding="utf-8")
+        page = (output / MATERIALS_PATH / "formazione-docenti/index.html").read_text(encoding="utf-8")
         self.assertNotIn("Old course", page)
         self.assertNotIn("Old%20course", page)
         self.assertIn(">New course</h2>", page)
         self.assertIn('href="New%20course/Slides.pdf"', page)
-        self.assertFalse((output / MATERIALS_PATH / "Old course").exists())
-        self.assertTrue((output / MATERIALS_PATH / "New course/Slides.pdf").is_file())
+        self.assertFalse((output / MATERIALS_PATH / "formazione-docenti/Old course").exists())
+        self.assertTrue((output / MATERIALS_PATH / "formazione-docenti/New course/Slides.pdf").is_file())
+
+    def test_categories_have_separate_pages_and_homepage_links(self):
+        (self.course / "Teachers.pdf").write_bytes(b"Teacher training")
+        lectures = self.materials / "lezioni-triennale" / "Basi di Dati"
+        lectures.mkdir(parents=True)
+        (lectures / "Students.pdf").write_bytes(b"Undergraduate lectures")
+        output = build_site(self.root)
+        homepage = (output / "index.html").read_text(encoding="utf-8")
+        self.assertIn('href="materials/formazione-docenti/">Formazione Docenti</a>', homepage)
+        self.assertIn('href="materials/lezioni-triennale/">Lezioni Triennale</a>', homepage)
+        self.assertNotIn("Old categories", homepage)
+        index = (output / MATERIALS_PATH / "index.html").read_text(encoding="utf-8")
+        self.assertIn('href="formazione-docenti/"', index)
+        self.assertIn('href="lezioni-triennale/"', index)
+        teachers = (output / MATERIALS_PATH / "formazione-docenti/index.html").read_text(encoding="utf-8")
+        students = (output / MATERIALS_PATH / "lezioni-triennale/index.html").read_text(encoding="utf-8")
+        self.assertIn("Teachers.pdf", teachers)
+        self.assertNotIn("Students.pdf", teachers)
+        self.assertIn(">Basi di Dati</h2>", students)
+        self.assertIn('href="Basi%20di%20Dati/Students.pdf"', students)
+        self.assertNotIn("Teachers.pdf", students)
 
 
 if __name__ == "__main__":

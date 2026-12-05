@@ -1,10 +1,21 @@
 # Materiali scaricabili
 
-Per aggiungere un corso o un argomento, crea una cartella qui dentro e inserisci i file da scaricare. Il nome della cartella diventa automaticamente il titolo della sezione nella pagina Materials.
+Le risorse sono organizzate su due livelli: **categoria → corso → file**.
 
-Ad esempio, `L8 AI per Personalizzazione, Recupero e Potenziamento/Incontro1.pdf` apparirà nella sezione **L8 AI per Personalizzazione, Recupero e Potenziamento**.
+La struttura attuale è:
 
-Fai commit e push sul branch `main`: la pubblicazione aggiorna automaticamente sezioni e download. Non occorre modificare `index.html`. Le cartelle vuote non vengono mostrate; eventuali file direttamente in `materials/` compaiono sotto **General materials**. Le sottocartelle restano raggruppate sotto il corso principale.
+```text
+materials/
+  formazione-docenti/
+    L8 - AI per Personalizzazione, Recupero e Potenziamento/
+      Incontro1.pdf
+```
+
+Nella homepage compare **Formazione Docenti**, che apre la pagina della categoria. Qui ogni cartella di corso diventa una sezione con i suoi download. I nomi delle cartelle dei corsi vengono mostrati come titoli.
+
+Per un altro corso, crea una cartella dentro `formazione-docenti/` e inserisci i file. Per una nuova categoria, ad esempio **Lezioni Triennale**, crea `lezioni-triennale/` sotto `materials/` e poi le cartelle dei corsi al suo interno.
+
+Fai commit e push sul branch `main`: pagine, collegamenti in homepage e download si aggiornano automaticamente. I trattini e gli underscore nei nomi delle categorie diventano spazi nei titoli. Le categorie vuote non vengono mostrate. Le pagine delle categorie sono generate in `_site/`; non occorre creare o modificare manualmente i loro `index.html`.
 
 Sono supportati PPTX, PDF e altri formati di risorse. I file sono ordinati in modo naturale: `01`, `02`, `10`. Spazi e accenti sono ammessi nei nomi delle cartelle e dei file.
 

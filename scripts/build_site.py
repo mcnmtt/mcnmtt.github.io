@@ -1,4 +1,4 @@
-"""Build the static site and group downloadable resources by materials folder."""
+"""Build category pages and group downloadable materials by course."""
 
 import html
 from pathlib import Path
@@ -10,6 +10,8 @@ from urllib.parse import quote
 MATERIALS_PATH = Path("materials")
 LIST_START = "<!-- materials:start -->"
 LIST_END = "<!-- materials:end -->"
+HOME_START = "<!-- materials-categories:start -->"
+HOME_END = "<!-- materials-categories:end -->"
 IGNORED_NAMES = {"readme.md", "thumbs.db"}
 
 
@@ -26,13 +28,18 @@ def file_size(size: int) -> str:
     return f"{size / (1024 * 1024):.1f} MB"
 
 
-def materials_sections(materials_dir: Path) -> str:
-    files = sorted(
+def resource_files(materials_dir: Path):
+    return sorted(
         (path.relative_to(materials_dir) for path in materials_dir.rglob("*")
          if path.is_file() and path.name.casefold() not in IGNORED_NAMES | {"index.html"}
          and not any(part.startswith(".") for part in path.relative_to(materials_dir).parts)),
         key=natural_key,
     )
+
+
+def materials_sections(materials_dir: Path, files=None) -> str:
+    if files is None:
+        files = resource_files(materials_dir)
     if not files:
         return "      <p>No materials are available yet.</p>"
 
@@ -64,6 +71,55 @@ def materials_sections(materials_dir: Path) -> str:
     return "\n\n".join(sections)
 
 
+def category_title(name: str) -> str:
+    words = re.sub(r"[-_]+", " ", name).split()
+    return " ".join(word[:1].upper() + word[1:] for word in words)
+
+
+def category_links(categories, prefix="") -> str:
+    if not categories:
+        return "      <p>No materials are available yet.</p>"
+    return "\n".join(
+        f'      <p><a href="{html.escape(prefix + quote(category.name, safe="") + "/", quote=True)}">'
+        f'{html.escape(category_title(category.name))}</a></p>'
+        for category in categories
+    )
+
+
+def replace_block(template: str, start: str, end: str, contents: str) -> str:
+    if template.count(start) != 1 or template.count(end) != 1:
+        raise ValueError(f"Expected one pair of {start} and {end} markers.")
+    before, remaining = template.split(start)
+    _, after = remaining.split(end)
+    return before + start + "\n" + contents + "\n      " + end + after
+
+
+def category_page(category: Path) -> str:
+    title = html.escape(category_title(category.name))
+    canonical = html.escape("https://mcnmtt.github.io/materials/" + quote(category.name, safe="") + "/", quote=True)
+    return f'''<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Materiali scaricabili dei corsi: {title}.">
+  <title>{title} — Materials</title>
+  <link rel="canonical" href="{canonical}">
+  <link rel="stylesheet" href="../../style.css">
+</head>
+<body class="document">
+  <main>
+    <h1>{title}</h1>
+    <p>Materiali dei corsi. Seleziona un file per scaricarlo.</p>
+{materials_sections(category)}
+  </main>
+  <p><a href="../">Tutte le categorie</a></p>
+  <p><a href="../../">Torna alla homepage</a></p>
+</body>
+</html>
+'''
+
+
 def ignored_public_files(directory, names):
     return [name for name in names if name.startswith(".") or name.casefold() in IGNORED_NAMES]
 
@@ -88,17 +144,27 @@ def build_site(root: Path) -> Path:
             shutil.copytree(source, output / directory, ignore=ignored_public_files)
 
     source_materials = root / MATERIALS_PATH
-    target_page = output / MATERIALS_PATH / "index.html"
-    template = target_page.read_text(encoding="utf-8")
-    if template.count(LIST_START) != 1 or template.count(LIST_END) != 1:
-        raise ValueError("The materials page must contain one pair of materials list markers.")
-    before, remaining = template.split(LIST_START)
-    _, after = remaining.split(LIST_END)
-    target_page.write_text(
-        before + LIST_START + "\n" + materials_sections(source_materials) + "\n      " + LIST_END + after,
-        encoding="utf-8",
-        newline="\n",
+    categories = sorted(
+        (directory for directory in source_materials.iterdir()
+         if directory.is_dir() and not directory.name.startswith(".") and resource_files(directory)),
+        key=lambda directory: natural_key(Path(directory.name)),
     )
+    for category in categories:
+        (output / MATERIALS_PATH / category.name / "index.html").write_text(
+            category_page(category), encoding="utf-8", newline="\n")
+
+    target_page = output / MATERIALS_PATH / "index.html"
+    root_files = [path for path in resource_files(source_materials) if len(path.parts) == 1]
+    contents = category_links(categories)
+    if root_files:
+        contents = (contents + "\n\n" if categories else "") + materials_sections(source_materials, root_files)
+    target_page.write_text(replace_block(target_page.read_text(encoding="utf-8"), LIST_START, LIST_END, contents),
+                           encoding="utf-8", newline="\n")
+
+    homepage = output / "index.html"
+    homepage.write_text(replace_block(homepage.read_text(encoding="utf-8"), HOME_START, HOME_END,
+                                     category_links(categories, "materials/")),
+                        encoding="utf-8", newline="\n")
     return output
 
 
