@@ -27,7 +27,7 @@ jobs:
         uses: actions/configure-pages@v5
       - name: Check materials generation
         run: python3 -m unittest discover -s tests
-      - name: Build website and presentation list
+      - name: Build website and materials index
         run: python3 scripts/build_site.py
       - name: Upload website
         uses: actions/upload-pages-artifact@v4

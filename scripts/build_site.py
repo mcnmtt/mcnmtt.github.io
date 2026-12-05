@@ -1,4 +1,4 @@
-"""Build the static site and generate the course's PPTX and PDF download list."""
+"""Build the static site and group downloadable resources by materials folder."""
 
 import html
 from pathlib import Path
@@ -7,10 +7,10 @@ import shutil
 from urllib.parse import quote
 
 
-COURSE_PATH = Path("materials")
-LIST_START = "<!-- presentations:start -->"
-LIST_END = "<!-- presentations:end -->"
-DOWNLOAD_TYPES = {".pptx": "PPTX", ".pdf": "PDF"}
+MATERIALS_PATH = Path("materials")
+LIST_START = "<!-- materials:start -->"
+LIST_END = "<!-- materials:end -->"
+IGNORED_NAMES = {"readme.md", "thumbs.db"}
 
 
 def natural_key(path: Path):
@@ -26,24 +26,46 @@ def file_size(size: int) -> str:
     return f"{size / (1024 * 1024):.1f} MB"
 
 
-def presentation_list(course_dir: Path) -> str:
+def materials_sections(materials_dir: Path) -> str:
     files = sorted(
-        (path.relative_to(course_dir) for path in course_dir.rglob("*")
-         if path.is_file() and path.suffix.casefold() in DOWNLOAD_TYPES
-         and not any(part.startswith(".") for part in path.relative_to(course_dir).parts)),
+        (path.relative_to(materials_dir) for path in materials_dir.rglob("*")
+         if path.is_file() and path.name.casefold() not in IGNORED_NAMES | {"index.html"}
+         and not any(part.startswith(".") for part in path.relative_to(materials_dir).parts)),
         key=natural_key,
     )
     if not files:
-        return "      <p>No presentations are available yet.</p>"
+        return "      <p>No materials are available yet.</p>"
 
-    items = []
+    groups = {}
     for relative in files:
-        label = html.escape(relative.name)
-        href = html.escape(quote(relative.as_posix(), safe="/"), quote=True)
-        size = file_size((course_dir / relative).stat().st_size)
-        file_type = DOWNLOAD_TYPES[relative.suffix.casefold()]
-        items.append(f'        <li><a href="{href}" download>{label}</a> ({file_type}, {size})</li>')
-    return '      <ul class="materials-list">\n' + "\n".join(items) + "\n      </ul>"
+        folder = relative.parts[0] if len(relative.parts) > 1 else None
+        groups.setdefault(folder, []).append(relative)
+
+    folders = sorted((folder for folder in groups if folder is not None),
+                     key=lambda folder: natural_key(Path(folder)))
+    if None in groups:
+        folders.insert(0, None)
+
+    sections = []
+    for number, folder in enumerate(folders, 1):
+        title = html.escape(folder if folder is not None else "General materials")
+        heading_id = f"materials-group-{number}"
+        lines = [f'      <section aria-labelledby="{heading_id}">',
+                 f'        <h2 id="{heading_id}">{title}</h2>',
+                 '        <ul class="materials-list">']
+        for relative in groups[folder]:
+            label = html.escape(relative.name)
+            href = html.escape(quote(relative.as_posix(), safe="/"), quote=True)
+            size = file_size((materials_dir / relative).stat().st_size)
+            file_type = html.escape(relative.suffix.removeprefix(".").upper() or "FILE")
+            lines.append(f'          <li><a href="{href}" download>{label}</a> ({file_type}, {size})</li>')
+        lines.extend(["        </ul>", "      </section>"])
+        sections.append("\n".join(lines))
+    return "\n\n".join(sections)
+
+
+def ignored_public_files(directory, names):
+    return [name for name in names if name.startswith(".") or name.casefold() in IGNORED_NAMES]
 
 
 def build_site(root: Path) -> Path:
@@ -63,18 +85,17 @@ def build_site(root: Path) -> Path:
     for directory in ("assets", "materials"):
         source = root / directory
         if source.is_dir():
-            shutil.copytree(source, output / directory,
-                            ignore=shutil.ignore_patterns("README.md", ".gitkeep", ".DS_Store", "Thumbs.db"))
+            shutil.copytree(source, output / directory, ignore=ignored_public_files)
 
-    source_course = root / COURSE_PATH
-    target_page = output / COURSE_PATH / "index.html"
+    source_materials = root / MATERIALS_PATH
+    target_page = output / MATERIALS_PATH / "index.html"
     template = target_page.read_text(encoding="utf-8")
     if template.count(LIST_START) != 1 or template.count(LIST_END) != 1:
-        raise ValueError("The materials page must contain one pair of presentation list markers.")
+        raise ValueError("The materials page must contain one pair of materials list markers.")
     before, remaining = template.split(LIST_START)
     _, after = remaining.split(LIST_END)
     target_page.write_text(
-        before + LIST_START + "\n" + presentation_list(source_course) + "\n      " + LIST_END + after,
+        before + LIST_START + "\n" + materials_sections(source_materials) + "\n      " + LIST_END + after,
         encoding="utf-8",
         newline="\n",
     )

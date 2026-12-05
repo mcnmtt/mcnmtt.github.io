@@ -1,9 +1,11 @@
-# Generative AI for Education
+# Materiali scaricabili
 
-Carica in questa cartella i file `.pptx` o `.pdf` da rendere scaricabili sul sito e fai push sul branch `main`.
+Per aggiungere un corso o un argomento, crea una cartella qui dentro e inserisci i file da scaricare. Il nome della cartella diventa automaticamente il titolo della sezione nella pagina Materials.
 
-L'elenco viene aggiornato automaticamente alla pubblicazione. Non occorre modificare `index.html`.
+Ad esempio, `L8 AI per Personalizzazione, Recupero e Potenziamento/Incontro1.pdf` apparirà nella sezione **L8 AI per Personalizzazione, Recupero e Potenziamento**.
 
-I nomi dei file vengono mostrati nella pagina. Per ordinare le lezioni, usa un numero iniziale, ad esempio `01 - Introduzione.pptx`, `02 - Prompting.pdf`. Sono supportati anche sottocartelle, spazi, accenti ed estensioni maiuscole.
+Fai commit e push sul branch `main`: la pubblicazione aggiorna automaticamente sezioni e download. Non occorre modificare `index.html`. Le cartelle vuote non vengono mostrate; eventuali file direttamente in `materials/` compaiono sotto **General materials**. Le sottocartelle restano raggruppate sotto il corso principale.
 
-La pagina mostra il nome e la dimensione di ogni presentazione. `README.md` non viene pubblicato tra i materiali.
+Sono supportati PPTX, PDF e altri formati di risorse. I file sono ordinati in modo naturale: `01`, `02`, `10`. Spazi e accenti sono ammessi nei nomi delle cartelle e dei file.
+
+Ogni voce mostra nome, formato e dimensione, con un link per il download. `index.html`, `README.md` e i file nascosti non vengono elencati.
