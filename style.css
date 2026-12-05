@@ -1,0 +1,89 @@
+/* The reference uses the browser's classic serif typography and native links. */
+:root {
+  color-scheme: light;
+}
+
+body {
+  margin: 8px;
+  background: #fff;
+  color: #000;
+  font-family: "Times New Roman", Times, serif;
+  font-size: 1rem;
+}
+
+a:link {
+  color: #0000ee;
+}
+
+a:visited {
+  color: #551a8b;
+}
+
+a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.profile {
+  display: flow-root;
+  min-height: 406px;
+}
+
+.portrait {
+  float: left;
+  width: 260px;
+  height: 360px;
+  margin: 10px;
+  object-fit: cover;
+  object-position: center;
+}
+
+.identity {
+  padding-top: 18px;
+}
+
+.identity h1 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: normal;
+}
+
+.introduction {
+  margin-top: 48px;
+}
+
+.activities li {
+  margin-bottom: 1em;
+}
+
+.document h1 {
+  font-size: 1.5rem;
+}
+
+/* Preserve the desktop layout while making the portrait readable on phones. */
+@media (max-width: 600px) {
+  body {
+    overflow-wrap: break-word;
+  }
+
+  .profile {
+    min-height: 0;
+  }
+
+  .portrait {
+    float: none;
+    display: block;
+    max-width: calc(100% - 20px);
+    height: auto;
+    aspect-ratio: 13 / 18;
+    margin-bottom: 20px;
+  }
+
+  .identity {
+    padding-top: 0;
+  }
+
+  .introduction {
+    margin-top: 24px;
+  }
+}
